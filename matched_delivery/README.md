@@ -46,8 +46,8 @@ If a reply contains `SOLVE:` with code more than once, the last one counts.
 | Manifest | Targets | Source | Role |
 |---|---|---|---|
 | `pilot` | 5, one per domain | older 25-target pool, disjoint from the paper's 50 | feasibility only |
-| `main_25` | 5 per domain | the paper's 50 targets, recorded evidence and tests | proposed main sample |
-| `main_50` | 10 per domain | all 50; contains `main_25` | optional, chosen on runtime only |
+| `main_25` | 5 per domain | the paper's 50 targets, recorded evidence and tests | not used; subset of `main_50` |
+| `main_50` | 10 per domain | all 50; contains `main_25` | **main sample**, chosen by the author on 23 December 2026 before any main run |
 
 Each manifest stores target IDs, function-source hashes, ordered evidence, test cases, seen/unseen flags and every prompt.
 Boolean targets have only 4 distinct inputs, so their ten items repeat and **no** test case is unseen. Other targets have 10 distinct items and 90 unseen cases out of 100.
@@ -103,7 +103,7 @@ python3 matched_delivery/analyze.py matched_delivery/runs/pilot_reasoning
 python3 matched_delivery/trace.py matched_delivery/runs/pilot_reasoning
 ```
 
-Main study, **only after the pilot is reviewed and the sample size is agreed**:
+Main study (50 pairs), **only after the author's explicit yes**:
 
 ```bash
 caffeinate -i python3 matched_delivery/run.py run --manifest main_50 --out matched_delivery/runs/main_50 --approve-main
