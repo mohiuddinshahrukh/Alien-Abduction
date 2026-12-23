@@ -30,12 +30,14 @@ Audit of the existing benchmark: [docs/AUDIT.md](docs/AUDIT.md).
 
 | | `*_reasoning` manifests (version 1.1) | plain manifests (version 1.0) |
 |---|---|---|
-| Role | **primary**, chosen by the author on 23 December 2026 before any main run | optional secondary run |
+| Role | optional secondary run | **primary**, chosen by the author on 23 December 2026, after both pilots and before any main run |
 | Final instruction | reason in at most 150 words (state the rule, check it against the examples), then `SOLVE:` | `SOLVE:` with code only |
 
 Everything else is identical: targets, evidence, tests, run order, decoding and turns 1-9. Reasoning is requested once, after example 10, in both arms.
 
-*Why it was added:* in the first pilot the code-only instruction left no room to reason, and failed answers contradicted examples in the prompt. The supervisor had not requested it; whether he agrees is still to be confirmed. The estimand is now the effect of delivery **when the model reasons briefly before answering**. Written reasoning is what the model said, not proof of how it reached its answer.
+*Why it was added:* in the first pilot the code-only instruction left no room to reason, and failed answers contradicted examples in the prompt. The supervisor had not requested it; whether he agrees is still to be confirmed. This version estimates the effect of delivery **when the model reasons briefly before answering**. Written reasoning is what the model said, not proof of how it reached its answer.
+
+*Why code-only is primary:* reasoning was first chosen as primary. In its pilot, failed answers still contradicted examples in the prompt and fewer answers passed (3 of 10 against 6 of 10); the author then made code-only primary. This rests on five excluded targets. The primary estimand is the effect of delivery **when the model answers with code only**.
 
 If a reply contains `SOLVE:` with code more than once, the last one counts.
 
@@ -104,10 +106,12 @@ python3 matched_delivery/trace.py matched_delivery/runs/pilot_reasoning
 Main study, **only after the pilot is reviewed and the sample size is agreed**:
 
 ```bash
-caffeinate -i python3 matched_delivery/run.py run --manifest main_50_reasoning --out matched_delivery/runs/main_50_reasoning --approve-main
-python3 matched_delivery/analyze.py matched_delivery/runs/main_50_reasoning
-python3 matched_delivery/trace.py matched_delivery/runs/main_50_reasoning
+caffeinate -i python3 matched_delivery/run.py run --manifest main_50 --out matched_delivery/runs/main_50 --approve-main
+python3 matched_delivery/analyze.py matched_delivery/runs/main_50
+python3 matched_delivery/trace.py matched_delivery/runs/main_50
 ```
+
+The secondary reasoning run, if agreed, uses `main_50_reasoning` in place of `main_50`.
 
 Running the same command again resumes. A run folder rejects changed code, settings, model or manifest.
 
