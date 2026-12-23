@@ -10,12 +10,12 @@ The thesis repository (`alien-abduction-thesis`, branch `thesis-structure`) hold
 - The author chose to add brief reasoning before the answer (version 1.1). Its pilot is done and archived in `docs/pilot_reasoning_2026-12-23/`: the pipeline works, but fewer answers passed than in the code-only pilot (3 of 10 against 6 of 10).
 - After both pilots, the author chose **code-only (version 1.0) as the primary version** on 23 December 2026, with reasoning (version 1.1) as a secondary run on the same targets.
 - The author chose 50 pairs (`main_50`, `main_50_reasoning`) on 23 December 2026.
-- The main study has not been run and is locked behind `--approve-main`.
+- The main study (50 pairs, both versions) is done and archived in `docs/main_50_2026-12-23/` and `docs/main_50_reasoning_2026-12-23/`. Do not re-run it to get a different outcome. Further main runs stay locked behind `--approve-main`.
 - On the Mac: Docker Desktop, image `functionigma-sandbox`, Ollama 0.40.25 and the pinned model are installed.
 
 ## Next task
 
-None. Wait for the author's decisions below; do not start the main study.
+None. Wait for the author.
 
 ## Needs the author's explicit yes each time
 

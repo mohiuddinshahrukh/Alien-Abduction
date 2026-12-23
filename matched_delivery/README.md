@@ -4,7 +4,7 @@ Does a model solve more hidden functions when the same ten ordered input-output 
 in one message, or one per turn over ten turns? This folder is a separate local-model extension.
 It changes nothing in `function_detective/`, `results/` or `results_gpt/`.
 
-**Status:** pilot completed on 23 December 2026 ([report](docs/pilot_2026-12-23/README.md)). Afterwards the author added a brief reasoning step (version 1.1); its pilot was completed the same day ([report](docs/pilot_reasoning_2026-12-23/README.md)). The main study has not been run.
+**Status:** pilot completed on 23 December 2026 ([report](docs/pilot_2026-12-23/README.md)). Afterwards the author added a brief reasoning step (version 1.1); its pilot was completed the same day ([report](docs/pilot_reasoning_2026-12-23/README.md)). The main study (50 pairs, both versions) was run on 23 December 2026 ([results](docs/main_50_2026-12-23/README.md)).
 Protocol source: `EXPERIMENT_PLAN.md`, thesis repository, branch `thesis-structure`, commit `ba5bb8b`.
 Audit of the existing benchmark: [docs/AUDIT.md](docs/AUDIT.md).
 
