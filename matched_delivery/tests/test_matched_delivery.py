@@ -394,5 +394,14 @@ class Ollama(unittest.TestCase):
             b.chat([], 7, CONFIG["decoding"])
 
 
+class Ledger(unittest.TestCase):
+    def test_unusual_line_separators_inside_strings(self):
+        rows = [{"text": "a\x85b\u2028c\x1cd\x0c"}, {"text": "e"}]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "episodes.jsonl"
+            p.write_text("".join(canonical(r) + "\n" for r in rows), encoding="utf-8")
+            self.assertEqual(read_jsonl(p), rows)
+
+
 if __name__ == "__main__":
     unittest.main()
