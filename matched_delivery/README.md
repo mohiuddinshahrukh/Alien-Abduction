@@ -54,22 +54,35 @@ It has no hidden reasoning mode, so there is no unlogged thinking to differ betw
 
 Needs Python 3.9+, Docker Desktop (running) and Ollama. The runner itself has no Python dependencies.
 
+The blocks contain no `#` comments because zsh does not ignore them at the prompt.
+
+One-time setup:
+
 ```bash
 git clone https://github.com/mohiuddinshahrukh/Alien-Abduction.git
 cd Alien-Abduction
 git checkout local-matched-delivery
-
-# one-time setup
 brew install ollama
 docker build -t functionigma-sandbox sandbox_runner
-ollama serve                      # leave running in its own terminal window
+```
 
-# in a second terminal, from the repository root
+Start Ollama and leave it running in its own terminal window:
+
+```bash
+ollama serve
+```
+
+In a second terminal, from the repository root, download the model and check the setup:
+
+```bash
 ollama pull qwen2.5-coder:7b-instruct-q4_K_M
 python3 -m unittest matched_delivery.tests.test_matched_delivery
 python3 matched_delivery/run.py preflight
+```
 
-# pilot
+Pilot:
+
+```bash
 caffeinate -i python3 matched_delivery/run.py run --manifest pilot --out matched_delivery/runs/pilot
 python3 matched_delivery/analyze.py matched_delivery/runs/pilot
 ```
@@ -101,8 +114,10 @@ These are projections, not measurements. The pilot report replaces them.
 
 ## Maintenance
 
+`--check` confirms that the committed manifests rebuild exactly.
+
 ```bash
-python3 matched_delivery/build_manifests.py --check     # committed manifests rebuild exactly
+python3 matched_delivery/build_manifests.py --check
 python3 matched_delivery/audit_recorded_runs.py --out matched_delivery/docs/recorded_run_audit.json --rescore docker
 ```
 
