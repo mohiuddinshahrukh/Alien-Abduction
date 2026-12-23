@@ -49,7 +49,7 @@ All 55 selected targets were checked: recorded outputs match the current `functi
 
 - The commit used for the original runs is still unknown.
 - Three quoted success rates were matched to a results snapshot (finding 12). No figure or other number in the paper was reproduced.
-- Nothing has been run against a real local model, Ollama or Docker. The command line was rehearsed with stand-ins for both.
+- The audit itself ran no model. The later pilot is documented in `pilot_2026-12-23/`.
 
 ## Hardware and model sources
 
