@@ -30,7 +30,7 @@ Audit of the existing benchmark: [docs/AUDIT.md](docs/AUDIT.md).
 
 | | `*_reasoning` manifests (version 1.1) | plain manifests (version 1.0) |
 |---|---|---|
-| Role | optional secondary run | **primary**, chosen by the author on 23 December 2026, after both pilots and before any main run |
+| Role | **secondary**, on the same targets; confirmed by the author on 23 December 2026 before any main run | **primary**, chosen by the author on 23 December 2026, after both pilots and before any main run |
 | Final instruction | reason in at most 150 words (state the rule, check it against the examples), then `SOLVE:` | `SOLVE:` with code only |
 
 Everything else is identical: targets, evidence, tests, run order, decoding and turns 1-9. Reasoning is requested once, after example 10, in both arms.
@@ -111,7 +111,7 @@ python3 matched_delivery/analyze.py matched_delivery/runs/main_50
 python3 matched_delivery/trace.py matched_delivery/runs/main_50
 ```
 
-The secondary reasoning run, if agreed, uses `main_50_reasoning` in place of `main_50`.
+The secondary reasoning run uses the same three commands with `main_50_reasoning` in place of `main_50`. It is reported separately from the primary result, whatever either shows.
 
 Running the same command again resumes. A run folder rejects changed code, settings, model or manifest.
 
