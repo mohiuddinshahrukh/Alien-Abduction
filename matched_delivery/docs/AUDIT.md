@@ -21,7 +21,7 @@ Read-only audit at `0caaf80f` (`paper-instances-analysis`). Recorded-run counts 
 
 ## Findings in the code
 
-7. **Consistency metric includes an unseen example (all 451 episodes in the two active modes).** `_seed_prompt_example` records the first test case as observed, but the active prompt never shows it. `observed_pairs` and `internal_consistency_*` therefore include one pair the model did not see. Analyses built on `observed_pairs` should drop the round-0 pair for active modes.
+7. **Consistency metric includes an unseen example (all 454 episodes in the two active modes).** `_seed_prompt_example` records the first test case as observed, but the active prompt never shows it. `observed_pairs` and `internal_consistency_*` therefore include one pair the model did not see. Analyses built on `observed_pairs` should drop the round-0 pair for active modes.
 8. **`turns_used` counts information requests only.** The final `SOLVE:`, format errors and the free first passive example are excluded, and `turns_used_analysis.py` averages successes only. Check this against the paper's turn-budget wording.
 9. **Sandbox limits contradict the prompt.** The prompt says anything needed "is already available", but `isinstance`, `round`, `format`, `divmod` and imports are not, a top-level function cannot call itself or another one, and the first function defined is the one tested. By static inspection, at most 15 of 437 failed submissions use such features.
 10. **A slow Docker start can count as a wrong answer.** The validator allows 5 s including container start, and a timeout is not classed as an infrastructure failure.
