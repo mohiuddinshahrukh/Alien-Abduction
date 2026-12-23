@@ -4,6 +4,7 @@
   pilot.json    5 targets, one per domain, from the older 25-target pool (disjoint from the paper's 50)
   main_25.json  proposed main sample: 5 per domain from the paper's 50 targets
   main_50.json  optional: all 50. main_25 is a strict subset.
+  *_reasoning   same targets, evidence, tests and run order; only the final-answer instruction differs
 
 Usage: python3 matched_delivery/build_manifests.py [--check]
 --check rebuilds in memory and fails if a committed manifest differs.
@@ -45,7 +46,7 @@ def load_pool(path):
     return pool
 
 
-def build_target(functions, domain, exp_name, inst, source_name, n_items, first_arm):
+def build_target(functions, domain, exp_name, inst, source_name, n_items, first_arm, style):
     fn = getattr(functions, inst["callable"])
     cases = [{"args": c["args"], "expected": c["expected"]} for c in inst["test_cases"]]
     evidence = [{"args": e["args"], "expected": e["expected"]} for e in inst["passive_examples"][:n_items]]
@@ -57,8 +58,9 @@ def build_target(functions, domain, exp_name, inst, source_name, n_items, first_
             raise ValueError(f"{inst['callable']}: recorded output differs from functions.py for {c['args']}")
     seen = {canonical(e["args"]) for e in evidence}
     in_evidence = [canonical(c["args"]) in seen for c in cases]
-    messages = build_user_messages(inst["signature"], evidence)
+    messages = build_user_messages(inst["signature"], evidence, style)
     return {
+        **({} if style == "code_only" else {"answer_style": style}),
         "target_id": f"{domain}/{inst['callable']}",
         "domain": domain, "callable": inst["callable"], "signature": inst["signature"],
         "source_file": source_name, "source_experiment": exp_name, "source_game_id": inst["game_id"],
@@ -84,16 +86,19 @@ def build(config):
     names = lambda pool: {g["callable"] for v in pool.values() for _, g in v}
     assert not names(pilot_pool) & names(main_pool), "pilot pool overlaps the main pool"
 
-    def make(name, picks, source, role):
+    def make(name, picks, source, role, style="code_only"):
         order = [(d, e, g) for d in DOMAINS for e, g in picks[d]]
         rng = random.Random(f"{seed}:{name}:order")
         rng.shuffle(order)
         # Counterbalance which arm runs first across the shuffled run order.
         arms = ["upfront", "sequential"]
         rng.shuffle(arms)
-        targets = [build_target(functions, d, e, g, source.name, n, arms[i % 2]) for i, (d, e, g) in enumerate(order)]
+        targets = [build_target(functions, d, e, g, source.name, n, arms[i % 2], style) for i, (d, e, g) in enumerate(order)]
+        reasoning = style == "reason_first"
         m = {
-            "name": name, "role": role, "protocol_version": config["protocol_version"],
+            "name": name + ("_reasoning" if reasoning else ""), "role": role,
+            "protocol_version": "1.1-reasoning" if reasoning else config["protocol_version"],
+            **({"answer_style": style} if reasoning else {}),
             "n_items": n, "selection_seed": seed,
             "source_sha256": {source.name: sha256_file(source), "functions.py": sha256_file(FUNCTIONS)},
             "targets": targets,
@@ -106,11 +111,11 @@ def build(config):
         pilot[d] = [random.Random(f"{seed}:pilot:{d}").choice(pilot_pool[d])]
         ranked[d] = list(main_pool[d])
         random.Random(f"{seed}:main:{d}").shuffle(ranked[d])
-    return {
-        "pilot": make("pilot", pilot, PILOT_SOURCE, "pilot"),
-        "main_25": make("main_25", {d: v[:5] for d, v in ranked.items()}, MAIN_SOURCE, "main"),
-        "main_50": make("main_50", ranked, MAIN_SOURCE, "main"),
-    }
+    samples = [("pilot", pilot, PILOT_SOURCE, "pilot"),
+               ("main_25", {d: v[:5] for d, v in ranked.items()}, MAIN_SOURCE, "main"),
+               ("main_50", ranked, MAIN_SOURCE, "main")]
+    built = [make(*sample, style) for style in ("code_only", "reason_first") for sample in samples]
+    return {m["name"]: m for m in built}
 
 
 def main():

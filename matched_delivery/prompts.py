@@ -47,11 +47,25 @@ def _task_text(signature, n):
     )
 
 
-def _final_block(signature, n):
+ANSWER_STYLES = ("code_only", "reason_first")
+
+
+def _final_block(signature, n, style):
     params = ", ".join(param_names(signature))
+    if style == "code_only":
+        opening = f"You have now seen all {n} examples. Submit your final answer now, in exactly this format:\n"
+    elif style == "reason_first":
+        opening = (
+            f"You have now seen all {n} examples. First reason in at most 150 words: state the rule you think the "
+            "function follows and check it against the examples. Then submit your final answer. "
+            "Use exactly this format:\n"
+            "REASONING:\n"
+            "<your reasoning, without code blocks>\n"
+        )
+    else:
+        raise ValueError(style)
     return (
-        f"You have now seen all {n} examples. Submit your final answer now, in exactly this format:\n"
-        "SOLVE:\n"
+        opening + "SOLVE:\n"
         "```python\n"
         f"def solution({params}):\n"
         "    ...\n"
@@ -72,11 +86,11 @@ def render_items(evidence):
 CONTINUE_INSTRUCTION = "Reply with exactly NEXT: to receive the next example."
 
 
-def build_user_messages(signature, evidence):
+def build_user_messages(signature, evidence, style="code_only"):
     """Return {'upfront': [msg], 'sequential': [msg1..msgN]} for one target."""
     n = len(evidence)
     items = render_items(evidence)
-    task, final = _task_text(signature, n), _final_block(signature, n)
+    task, final = _task_text(signature, n), _final_block(signature, n, style)
     upfront = [
         f"{task}\n\nAll {n} examples are given in this message.\n\n" + "\n".join(items) + f"\n\n{final}"
     ]

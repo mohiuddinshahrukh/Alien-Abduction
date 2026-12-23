@@ -92,6 +92,9 @@ def summarise(run, manifest, ledger):
             "code_refuted_by_seen_example": sum(bool(e.get("scoring", {}).get("evidence_items_refuting_code")) for e in es),
             "mean_case_agreement": statistics.fmean([e["scoring"]["n_passed"] / e["scoring"]["n_cases"] if "scoring" in e
                                                      else 0.0 for e in es]) if es else None,
+            **({"gave_reasoning": sum(bool(e["submission"]["reasoning"]) for e in es),
+                "mean_reasoning_words": round(statistics.fmean([len((e["submission"]["reasoning"] or "").split()) for e in es]), 1)
+                if es else None} if manifest.get("answer_style") == "reason_first" else {}),
             "median_episode_s": statistics.median([e["wall_s"] for e in es]) if es else None,
         }
     summary = {
@@ -154,14 +157,14 @@ def report(run, s, pairs):
     L += ["## Feasibility", ""]
     L += table(["Measure", "Value"], [
         ["Model responses", f["model_responses"]], ["Generation speed", f"{f['generation_tokens_per_s']:.1f} tokens/s"],
-        ["Prompt speed", f"{f['prompt_tokens_per_s']:.0f} tokens/s"], ["Total episode time", f"{f['total_episode_s'] / 60:.1f} min"],
+        ["Prompt speed (counts cached tokens)", f"{f['prompt_tokens_per_s']:.0f} tokens/s"], ["Total episode time", f"{f['total_episode_s'] / 60:.1f} min"],
         *([["Projected 25 pairs", f"{f['projected_minutes']['25_pairs']:.0f} min"],
            ["Projected 50 pairs", f"{f['projected_minutes']['50_pairs']:.0f} min"]] if "projected_minutes" in f else []),
         ["Peak model memory", f"{f['peak_model_bytes'] / 1e9:.1f} GB"], ["Swap after last episode", f["swap_last"]],
         ["Truncated responses", f["truncated_responses"]], ["Turns where context could overflow", f["context_overflow_possible"]],
         ["Infrastructure errors", f["infrastructure_errors"]]])
     L += ["## Protocol compliance", ""]
-    L += table(["Measure", *ARMS], [[k.replace("_", " "), *[s["arms"][a][k] if not k.startswith("mean") else pct(s["arms"][a][k])
+    L += table(["Measure", *ARMS], [[k.replace("_", " "), *[s["arms"][a][k] if k != "mean_case_agreement" else pct(s["arms"][a][k])
                                                              for a in ARMS]] for k in s["arms"]["upfront"]])
     L += ["## Outcomes" + (" (scorer check, not an efficacy result)" if pilot else ""), ""]
     L += table(["Target", "Unique inputs", "Unseen cases", *ARMS],

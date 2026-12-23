@@ -37,13 +37,14 @@ def main():
     a = ap.parse_args()
     config = load_json(HERE / "config.json")
     d = config["decoding"]
-    print(f"{'manifest':<9}{'responses':>10}{'expected min':>14}{'no cache min':>14}{'worst case min':>16}")
-    for name in ("pilot", "main_25", "main_50"):
+    print(f"{'manifest':<18}{'responses':>10}{'expected min':>14}{'no cache min':>14}{'worst case min':>16}")
+    for name in [s + v for v in ("", "_reasoning") for s in ("pilot", "main_25", "main_50")]:
         m = load_json(HERE / "manifests" / f"{name}.json")
-        n, expected = estimate(m, config, a.gen, a.prefill, 150, 3, True, a.scoring_s)
-        _, nocache = estimate(m, config, a.gen, a.prefill, 150, 3, False, a.scoring_s)
+        final = 300 if m.get("answer_style") == "reason_first" else 150
+        n, expected = estimate(m, config, a.gen, a.prefill, final, 3, True, a.scoring_s)
+        _, nocache = estimate(m, config, a.gen, a.prefill, final, 3, False, a.scoring_s)
         _, worst = estimate(m, config, a.gen, a.prefill, d["max_tokens_final"], d["max_tokens_continue"], False, 60)
-        print(f"{name:<9}{n:>10}{expected:>14.1f}{nocache:>14.1f}{worst:>16.1f}")
+        print(f"{name:<18}{n:>10}{expected:>14.1f}{nocache:>14.1f}{worst:>16.1f}")
 
 
 if __name__ == "__main__":

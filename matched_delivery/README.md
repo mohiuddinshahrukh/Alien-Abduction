@@ -4,7 +4,7 @@ Does a model solve more hidden functions when the same ten ordered input-output 
 in one message, or one per turn over ten turns? This folder is a separate local-model extension.
 It changes nothing in `function_detective/`, `results/` or `results_gpt/`.
 
-**Status:** pilot completed on 23 December 2026 ([report](docs/pilot_2026-12-23/README.md)). The main study has not been run.
+**Status:** pilot completed on 23 December 2026 ([report](docs/pilot_2026-12-23/README.md)). Afterwards the author added a brief reasoning step (version 1.1); its pilot is pending. The main study has not been run.
 Protocol source: `EXPERIMENT_PLAN.md`, thesis repository, branch `thesis-structure`, commit `ba5bb8b`.
 Audit of the existing benchmark: [docs/AUDIT.md](docs/AUDIT.md).
 
@@ -25,6 +25,19 @@ Audit of the existing benchmark: [docs/AUDIT.md](docs/AUDIT.md).
 - **Retries:** model output is never retried. A failed request to Ollama is retried twice after 5 s. An episode still broken by infrastructure gets one more attempt when the command is re-run. All attempts stay in the ledger.
 - **Pairs with an infrastructure-incomplete arm** are left out of the paired difference and listed by name.
 - **Run order:** which arm goes first alternates over a seeded target order.
+
+### Two answer styles
+
+| | `*_reasoning` manifests (version 1.1) | plain manifests (version 1.0) |
+|---|---|---|
+| Role | **primary**, chosen by the author on 23 December 2026 before any main run | optional secondary run |
+| Final instruction | reason in at most 150 words (state the rule, check it against the examples), then `SOLVE:` | `SOLVE:` with code only |
+
+Everything else is identical: targets, evidence, tests, run order, decoding and turns 1-9. Reasoning is requested once, after example 10, in both arms.
+
+*Why it was added:* in the first pilot the code-only instruction left no room to reason, and failed answers contradicted examples in the prompt. The supervisor had not requested it; whether he agrees is still to be confirmed. The estimand is now the effect of delivery **when the model reasons briefly before answering**. Written reasoning is what the model said, not proof of how it reached its answer.
+
+If a reply contains `SOLVE:` with code more than once, the last one counts.
 
 ### Samples (`manifests/`, selection seed 20261223)
 
@@ -83,15 +96,17 @@ python3 matched_delivery/run.py preflight
 Pilot:
 
 ```bash
-caffeinate -i python3 matched_delivery/run.py run --manifest pilot --out matched_delivery/runs/pilot
-python3 matched_delivery/analyze.py matched_delivery/runs/pilot
+caffeinate -i python3 matched_delivery/run.py run --manifest pilot_reasoning --out matched_delivery/runs/pilot_reasoning
+python3 matched_delivery/analyze.py matched_delivery/runs/pilot_reasoning
+python3 matched_delivery/trace.py matched_delivery/runs/pilot_reasoning
 ```
 
 Main study, **only after the pilot is reviewed and the sample size is agreed**:
 
 ```bash
-caffeinate -i python3 matched_delivery/run.py run --manifest main_25 --out matched_delivery/runs/main_25 --approve-main
-python3 matched_delivery/analyze.py matched_delivery/runs/main_25
+caffeinate -i python3 matched_delivery/run.py run --manifest main_50_reasoning --out matched_delivery/runs/main_50_reasoning --approve-main
+python3 matched_delivery/analyze.py matched_delivery/runs/main_50_reasoning
+python3 matched_delivery/trace.py matched_delivery/runs/main_50_reasoning
 ```
 
 Running the same command again resumes. A run folder rejects changed code, settings, model or manifest.
@@ -106,11 +121,11 @@ Running the same command again resumes. A run folder rejects changed code, setti
 | main_25 | 275 | 17 | 28 | 180 |
 | main_50 | 550 | 34 | 56 | 360 |
 
-These were the projections before the pilot. Measured in the pilot: 74 s for 5 pairs, which projects to about 6 min for 25 pairs and 12 min for 50.
+These were the projections before the pilot. Measured in the code-only pilot: 74 s for 5 pairs, which projects to about 6 min for 25 pairs and 12 min for 50. With reasoning, `estimate.py` projects about 5 min for the pilot, 26 min for 25 pairs and 52 min for 50.
 
 ## Outputs per run folder
 
-`run.json` (model, versions, hardware, commit, settings), `episodes.jsonl` (append-only ledger: every message, reply, timing, evidence seen, code and per-case result), `summary.json`, `pairs.csv`, `report.md` (with discordant pairs for main runs).
+`run.json` (model, versions, hardware, commit, settings), `episodes.jsonl` (append-only ledger: every message, reply, timing, evidence seen, code and per-case result), `summary.json`, `pairs.csv`, `report.md` (with discordant pairs for main runs), and `traces.md`: for every target, the hidden function, the examples in order, the reasoning, the submitted code, any seen examples it contradicts and the unseen cases it fails, each with its ledger line.
 
 ## Maintenance
 

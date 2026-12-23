@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from matched_delivery import analyze, build_manifests, prompts, run
+from matched_delivery import analyze, build_manifests, prompts, run, trace
 from matched_delivery.backends import BackendInfrastructureError, OllamaBackend, ScriptedBackend
 from matched_delivery.common import HERE, REPO, canonical, load_json, manifest_hash, read_jsonl
 from matched_delivery.parsing import classify_continuation, parse_final
@@ -18,6 +18,7 @@ from matched_delivery.tests.local_sandbox import TrustedLocalSandbox
 
 CONFIG = load_json(HERE / "config.json")
 MANIFESTS = {n: load_json(HERE / "manifests" / f"{n}.json") for n in ("pilot", "main_25", "main_50")}
+REASONING = {n: load_json(HERE / "manifests" / f"{n}_reasoning.json") for n in MANIFESTS}
 FUNCTIONS = build_manifests.load_functions()
 ENV = {"model": {"digest": "test", "tag": "scripted"}, "sandbox_image_id": "test", "code_sha256": "test",
        "git_commit": None, "git_dirty": None}
@@ -51,7 +52,7 @@ class Delivery(unittest.TestCase):
     """The plan's acceptance checks."""
 
     def test_sequential_gets_ten_items_one_per_turn_and_upfront_gets_the_same_order(self):
-        for manifest in MANIFESTS.values():
+        for manifest in [*MANIFESTS.values(), *REASONING.values()]:
             for t in manifest["targets"]:
                 seq, b_seq, _ = play(t, "sequential", lambda m, c: "NEXT:")
                 up, b_up, _ = play(t, "upfront", lambda m, c: "no")
@@ -84,7 +85,7 @@ class Delivery(unittest.TestCase):
         self.assertFalse(any("EARLY" in code for code in sandbox.executed))
 
     def test_only_the_schedule_differs_between_arms(self):
-        for t in MANIFESTS["main_50"]["targets"]:
+        for t in MANIFESTS["main_50"]["targets"] + REASONING["main_50"]["targets"]:
             up, seq = t["user_messages"]["upfront"][0], t["user_messages"]["sequential"]
             task = up.split("\n\nAll 10 examples")[0]
             final = up[up.index("You have now seen all"):]
@@ -99,7 +100,7 @@ class Delivery(unittest.TestCase):
 class Manifests(unittest.TestCase):
     def test_committed_manifests_rebuild_exactly(self):
         for name, m in build_manifests.build(CONFIG).items():
-            self.assertEqual(m, MANIFESTS[name])
+            self.assertEqual(m, load_json(HERE / "manifests" / f"{name}.json"))
             self.assertEqual(m["manifest_sha256"], manifest_hash(m))
 
     def test_balance_nesting_and_disjoint_pilot(self):
@@ -133,6 +134,57 @@ class Manifests(unittest.TestCase):
         block = source[source.index('"__builtins__"') + 14: source.index("exec(code")]
         names = set(re.findall(r'"([a-z]+)":', block)) - {"print"}
         self.assertEqual(names, set(prompts.AVAILABLE_BUILTINS.split()))
+
+
+class Reasoning(unittest.TestCase):
+    CODE = "def solution(x):\n    return x"
+
+    def test_variants_differ_only_in_the_final_instruction(self):
+        for n, m in MANIFESTS.items():
+            for a, b in zip(m["targets"], REASONING[n]["targets"]):
+                for key in a:
+                    if key not in ("user_messages", "prompt_sha256"):
+                        self.assertEqual(a[key], b[key], key)
+                self.assertEqual(a["user_messages"]["sequential"][:9], b["user_messages"]["sequential"][:9])
+                for arm in ("upfront", "sequential"):
+                    x, y = a["user_messages"][arm][-1], b["user_messages"][arm][-1]
+                    cut = "You have now seen all 10 examples. "
+                    self.assertEqual(x.split(cut)[0], y.split(cut)[0])
+                    self.assertEqual(x[x.index("SOLVE:"):], y[y.index("SOLVE:"):])
+                    self.assertIn("REASONING:", y)
+
+    def test_parsing(self):
+        fence = f"```python\n{self.CODE}\n```"
+        other = "```python\ndef solution(x):\n    return 0\n```"
+        for text, trunc, status, strict, reasoning in [
+            (f"REASONING:\nIt is identity.\nSOLVE:\n{fence}", False, "submitted", True, "It is identity."),
+            (f"It is identity.\nSOLVE:\n{fence}", False, "submitted", False, "It is identity."),
+            (f"SOLVE:\n{fence}", False, "submitted", False, None),
+            (f"REASONING:\nTry {other}\nSOLVE:\n{fence}", False, "submitted", False, "Try"),
+            (f"REASONING:\nA.\nSOLVE:\n{other}\nWait, no.\nSOLVE:\n{fence}", False, "submitted", False, "A."),
+            ("REASONING:\nIt is", True, "truncated", False, "It is"),
+        ]:
+            got = parse_final(text, trunc, "reason_first")
+            self.assertEqual((got["status"], got["strict"], got["reasoning"]), (status, strict, reasoning), text)
+            self.assertEqual(got["code"], self.CODE if status == "submitted" else None)
+
+    def test_run_analysis_and_trace(self):
+        m = REASONING["pilot"]
+        reply = lambda msgs, c: ("REASONING:\nMaybe it is constant.\n" + solve("def solution(*a):\n    return 0")
+                                 if "SOLVE:" in msgs[-1]["content"] else "NEXT:")
+        with tempfile.TemporaryDirectory() as d:
+            run.run_manifest(m, d, CONFIG, ScriptedBackend(reply), TrustedLocalSandbox(), ENV, log=lambda *_: None)
+            r, ledger = load_json(Path(d) / "run.json"), read_jsonl(Path(d) / "episodes.jsonl")
+            s, pairs = analyze.summarise(r, m, ledger)
+            self.assertEqual(s["arms"]["sequential"]["gave_reasoning"], 5)
+            self.assertEqual(s["arms"]["upfront"]["protocol_clean"], 5)
+            analyze.report(r, s, pairs)
+            text = trace.build(r, m, ledger)
+        self.assertEqual(text.count("Maybe it is constant."), 10)
+        for e in ledger:
+            self.assertIn(e["episode_id"], text)
+        self.assertIn("Contradicted by", text)
+        self.assertIn("Failed unseen cases", text)
 
 
 class Parsing(unittest.TestCase):

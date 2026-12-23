@@ -2,8 +2,8 @@
 """Run the matched-delivery experiment against a local Ollama model.
 
   python3 matched_delivery/run.py preflight
-  python3 matched_delivery/run.py run --manifest pilot --out matched_delivery/runs/pilot
-  python3 matched_delivery/run.py run --manifest main_25 --out ... --approve-main   # only after sign-off
+  python3 matched_delivery/run.py run --manifest pilot_reasoning --out matched_delivery/runs/pilot_reasoning
+  python3 matched_delivery/run.py run --manifest main_50_reasoning --out ... --approve-main   # only after sign-off
 
 Re-running the same command resumes: finished episodes are skipped, and an episode that was
 interrupted by infrastructure gets one more attempt. Model output is never retried.
@@ -79,7 +79,7 @@ def run_episode(target, arm, backend, sandbox, config, sleep=time.sleep):
         if not final:
             turn["kind"] = classify_continuation(reply["text"], truncated)
 
-    parsed = parse_final(reply["text"], truncated)
+    parsed = parse_final(reply["text"], truncated, target.get("answer_style", "code_only"))
     turn["kind"] = "final_" + parsed["status"]
     violations = [{"turn": x["turn"], "kind": x["kind"]} for x in turns[:-1] if x["kind"] != "ok"]
     common = {"submission": parsed, "continuation_violations": violations,
@@ -204,7 +204,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("preflight", help="check model, digest and sandbox without generating anything")
     r = sub.add_parser("run")
-    r.add_argument("--manifest", required=True, choices=["pilot", "main_25", "main_50"])
+    r.add_argument("--manifest", required=True, choices=[s + v for v in ("_reasoning", "") for s in ("pilot", "main_25", "main_50")])
     r.add_argument("--out", required=True)
     r.add_argument("--approve-main", action="store_true", help="required for main_* manifests")
     args = ap.parse_args()
@@ -223,7 +223,7 @@ def main():
           f" | sandbox {env['sandbox_image_id'][:19]}")
     if manifest:
         run_manifest(manifest, args.out, config, backend, sandbox, env)
-        print(f"next: python3 matched_delivery/analyze.py {args.out}")
+        print(f"next: python3 matched_delivery/analyze.py {args.out} && python3 matched_delivery/trace.py {args.out}")
 
 
 if __name__ == "__main__":
