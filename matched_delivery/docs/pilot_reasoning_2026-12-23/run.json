@@ -1,0 +1,86 @@
+{
+  "manifest": "pilot_reasoning",
+  "role": "pilot",
+  "identity": {
+    "manifest_sha256": "ee32eabaeedd957265dc6a05565261b8ba4643db0a6ccff04d7d6d8e4edd564f",
+    "config": {
+      "protocol_version": "1.0-pilot",
+      "n_items": 10,
+      "selection_seed": 20261223,
+      "model": {
+        "backend": "ollama",
+        "base_url": "http://127.0.0.1:11434",
+        "tag": "qwen2.5-coder:7b-instruct-q4_K_M",
+        "expected_digest_prefix": "dae161e27b0e",
+        "weights": "Qwen/Qwen2.5-Coder-7B-Instruct",
+        "quantization": "Q4_K_M",
+        "license": "Apache-2.0"
+      },
+      "decoding": {
+        "temperature": 0,
+        "top_k": 1,
+        "top_p": 1,
+        "repeat_penalty": 1.0,
+        "seed": 20261223,
+        "num_ctx": 16384,
+        "max_tokens_continue": 128,
+        "max_tokens_final": 1024
+      },
+      "retry_policy": {
+        "infrastructure_request_retries": 2,
+        "retry_wait_s": 5,
+        "request_timeout_s": 600,
+        "max_episode_attempts": 2,
+        "model_output_retries": 0
+      },
+      "sandbox": {
+        "image": "functionigma-sandbox",
+        "timeout_s": 30
+      }
+    },
+    "code_sha256": "ce2a6aca2ff311ef2389173cea74a45725e4d674d28a80a3282c648af7ce40d3",
+    "model_digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+    "ollama_version": "0.40.25",
+    "sandbox_image_id": "sha256:e328ed199ee8969fded5777abf9d2653ddc60710a00dc6f8462bdf1ba39734fa"
+  },
+  "sessions": [
+    {
+      "started_at": "2026-12-23T19:31:29+00:00",
+      "environment": {
+        "model": {
+          "tag": "qwen2.5-coder:7b-instruct-q4_K_M",
+          "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+          "size_bytes": 4683087561,
+          "ollama_version": "0.40.25",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "7.6B",
+            "quantization_level": "Q4_K_M"
+          },
+          "parameters": null,
+          "template": "{{- if .Suffix }}<|fim_prefix|>{{ .Prompt }}<|fim_suffix|>{{ .Suffix }}<|fim_middle|>\n{{- else if .Messages }}\n{{- if or .System .Tools }}<|im_start|>system\n{{- if .System }}\n{{ .System }}\n{{- end }}\n{{- if .Tools }}\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools>:\n<tools>\n{{- range .Tools }}\n{\"type\": \"function\", \"function\": {{ .Function }}}\n{{- end }}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> with NO other text. Do not include any backticks or ```json.\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>\n{{- end }}<|im_end|>\n{{ end }}\n{{- range $i, $_ := .Messages }}\n{{- $last := eq (len (slice $.Messages $i)) 1 -}}\n{{- if eq .Role \"user\" }}<|im_start|>user\n{{ .Content }}<|im_end|>\n{{ else if eq .Role \"assistant\" }}<|im_start|>assistant\n{{ if .Content }}{{ .Content }}\n{{- else if .ToolCalls }}<tool_call>\n{{ range .ToolCalls }}{\"name\": \"{{ .Function.Name }}\", \"arguments\": {{ .Function.Arguments }}}\n{{ end }}</tool_call>\n{{- end }}{{ if not $last }}<|im_end|>\n{{ end }}\n{{- else if eq .Role \"tool\" }}<|im_start|>user\n<tool_response>\n{{ .Content }}\n</tool_response><|im_end|>\n{{ end }}\n{{- if and (ne .Role \"assistant\") $last }}<|im_start|>assistant\n{{ end }}\n{{- end }}\n{{- else }}\n{{- if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ end }}{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}",
+          "system": "You are Qwen, created by Alibaba Cloud. You are a helpful assistant."
+        },
+        "sandbox_image_id": "sha256:e328ed199ee8969fded5777abf9d2653ddc60710a00dc6f8462bdf1ba39734fa",
+        "host": {
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "machine": "arm64",
+          "python": "3.15.3",
+          "machdep.cpu.brand_string": "Apple M1",
+          "hw.memsize": "17179869184",
+          "hw.model": "MacBookPro17,1",
+          "vm.swapusage": "total = 5120.00M  used = 4600.69M  free = 519.31M  (encrypted)"
+        },
+        "git_commit": "98042d8ccc4bc96ef62cb892d2c94e2b21edeec1",
+        "git_dirty": false,
+        "code_sha256": "ce2a6aca2ff311ef2389173cea74a45725e4d674d28a80a3282c648af7ce40d3"
+      },
+      "finished_at": "2026-12-23T19:34:22+00:00"
+    }
+  ]
+}

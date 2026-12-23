@@ -7,19 +7,13 @@ The thesis repository (`alien-abduction-thesis`, branch `thesis-structure`) hold
 
 - Work happens on branch `local-matched-delivery`, normally in `~/Alien-Abduction`.
 - The code-only pilot is done and archived in `docs/pilot_2026-12-23/`.
-- The author chose to add brief reasoning before the answer (version 1.1). Its pilot has not been run.
+- The author chose to add brief reasoning before the answer (version 1.1). Its pilot is done and archived in `docs/pilot_reasoning_2026-12-23/`: the pipeline works, but fewer answers passed than in the code-only pilot (3 of 10 against 6 of 10).
 - The main study has not been run and is locked behind `--approve-main`.
 - On the Mac: Docker Desktop, image `functionigma-sandbox`, Ollama 0.40.25 and the pinned model are installed.
 
-## Next task: the reasoning pilot
+## Next task
 
-1. Check that the working tree is on this branch and up to date (`git pull --ff-only`). Leave untracked files in `matched_delivery/runs/` alone.
-2. Check that Docker and Ollama answer. If Ollama is not running, start `ollama serve` in the background; if Docker is not running, start Docker Desktop.
-3. Run the unit tests, then `python3 matched_delivery/run.py preflight`.
-4. Run the `pilot_reasoning` manifest, then `analyze.py` and `trace.py`. The exact commands are in `README.md`.
-5. Check compliance, truncation (limit 1,024 tokens), whether both arms gave reasoning, reasoning length, timing and swap.
-6. Copy the run folder to `docs/pilot_reasoning_<date>/` with a short README like the first pilot's. Commit and push to this branch.
-7. Report to the author and stop.
+None. Wait for the author's decisions below; do not start the main study.
 
 ## Needs the author's explicit yes each time
 
